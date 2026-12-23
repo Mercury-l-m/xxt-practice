@@ -135,9 +135,33 @@ textarea:disabled { background: #f8fafc; }
 .explanation { margin-top: 8px; font-size: 13px; color: #475569; white-space: pre-wrap; line-height: 1.75; }
 .feedback .source { margin-top: 8px; font-size: 12px; color: #64748b; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .self-assess { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.quiz-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.quiz-nav .nav-hint { color: var(--muted); font-size: 12px; margin-left: 4px; margin-right: auto; }
+.sheet-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.sheet-panel { width: min(760px, 100%); max-height: 90vh; background: var(--card); border-radius: 18px; box-shadow: 0 24px 70px rgba(15, 23, 42, .25); display: flex; flex-direction: column; overflow: hidden; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.sheet-head h3 { margin: 0; font-size: 18px; }
+.sheet-stats { padding: 10px 20px; background: #f8fafc; border-bottom: 1px solid var(--line); font-size: 13px; color: #475569; }
+.sheet-grid { padding: 14px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 8px; overflow: auto; max-height: 50vh; align-content: start; }
+.sheet-q { min-height: 36px; border: 1px solid #dbe3ee; background: #fff; color: #475569; border-radius: 8px; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.sheet-q:hover { border-color: #a5b4fc; background: #f8faff; }
+.sheet-q.correct { background: #ecfdf5; border-color: #34d399; color: #047857; }
+.sheet-q.wrong { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.sheet-q.draft { background: #fff7ed; border-color: #fdba74; color: #b45309; }
+.sheet-q.unanswered { background: #f8fafc; }
+.sheet-q.current { box-shadow: 0 0 0 3px rgba(79, 70, 229, .22); }
+.sheet-legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 20px 10px; font-size: 12px; color: var(--muted); align-items: center; }
+.sheet-legend .dot { display: inline-block; width: 11px; height: 11px; border-radius: 4px; border: 1px solid #cbd5e1; margin-right: 4px; vertical-align: -1px; }
+.sheet-legend .dot.correct { background: #ecfdf5; border-color: #34d399; }
+.sheet-legend .dot.wrong { background: #fef2f2; border-color: #fca5a5; }
+.sheet-legend .dot.draft { background: #fff7ed; border-color: #fdba74; }
+.sheet-legend .dot.unanswered { background: #f8fafc; }
+.sheet-legend .dot.current { background: #eef2ff; border-color: #818cf8; box-shadow: 0 0 0 2px rgba(79, 70, 229, .18); }
+.sheet-actions { display: flex; gap: 10px; flex-wrap: wrap; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
 .summary-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .summary-head h2 { margin: 0; font-size: 20px; }
-.score-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin: 14px 0; }
+.summary-note { margin: 0 0 4px; color: #475569; font-size: 13px; line-height: 1.6; }
 .score-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
 .score-box .num { font-size: 24px; font-weight: 800; line-height: 1.3; }
 .score-box.ok .num { color: var(--green); }
@@ -226,6 +250,13 @@ textarea:disabled { background: #f8fafc; }
       </div>
       <div class="quiz-score" id="quiz-score"></div>
     </div>
+    <div class="quiz-nav">
+      <button type="button" id="prev-btn" class="btn ghost small">← 上一题</button>
+      <button type="button" id="next-nav-btn" class="btn ghost small">下一题 →</button>
+      <button type="button" id="sheet-btn" class="btn primary small">答题卡</button>
+      <span class="nav-hint">可自由跳题；未提交的作答会保留</span>
+      <button type="button" id="finish-btn" class="btn ghost small">交卷</button>
+    </div>
     <div class="question-card">
       <div class="question-meta" id="question-meta"></div>
       <div class="question-stem" id="question-stem"></div>
@@ -238,6 +269,28 @@ textarea:disabled { background: #f8fafc; }
   </section>
 
   <section id="view-summary" class="hidden"></section>
+
+  <div id="answer-sheet-overlay" class="sheet-overlay hidden">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <h3 id="sheet-title">答题卡</h3>
+        <button type="button" id="sheet-close" class="btn ghost small">关闭</button>
+      </div>
+      <div class="sheet-stats" id="answer-sheet-stats"></div>
+      <div class="sheet-grid" id="answer-sheet-grid"></div>
+      <div class="sheet-legend">
+        <span><i class="dot correct"></i>答对</span>
+        <span><i class="dot wrong"></i>答错</span>
+        <span><i class="dot draft"></i>草稿 / 待自评</span>
+        <span><i class="dot unanswered"></i>未答</span>
+        <span><i class="dot current"></i>当前题</span>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" id="sheet-finish" class="btn primary">交卷</button>
+        <button type="button" id="sheet-close2" class="btn ghost">继续答题</button>
+      </div>
+    </div>
+  </div>
 
   <div class="footer">
     题目与答案整理自学习通及公开408真题资料；标注「AI 参考答案」的题目答案由 AI 补做，标注「408真题参考答案」的题目答案根据公开真题解析整理，请自行核对。练习记录只保存在本机浏览器中。
@@ -410,14 +463,42 @@ textarea:disabled { background: #f8fafc; }
       pool: list,
       idx: 0,
       graded: {},
-      currentSelection: new Set(),
-      currentFill: [],
-      currentShortText: '',
-      currentAwaitingSelf: false,
+      qstate: {},
       settings: { shuffle: !!settings.shuffle },
     };
+    closeAnswerSheet();
     showView('quiz');
     renderQuestion();
+  }
+  function getQState(q) {
+    const s = state.session;
+    if (!s) return null;
+    if (!s.qstate[q.id]) {
+      s.qstate[q.id] = {
+        selected: [],
+        fill: [],
+        shortText: '',
+        graded: false,
+        ok: null,
+        revealed: false,
+        awaitingSelf: false,
+      };
+    }
+    return s.qstate[q.id];
+  }
+  function captureCurrentDraft() {
+    const s = state.session;
+    if (!s) return;
+    const q = s.pool[s.idx];
+    const st = getQState(q);
+    if (st.graded) return;
+    if (q.typeKey === 'fill') {
+      const inputs = $$('.blank-input');
+      if (inputs.length) st.fill = inputs.map(inp => inp.value);
+    } else if (q.typeKey === 'short') {
+      const ta = $('#short-input');
+      if (ta) st.shortText = ta.value;
+    }
   }
   function updateQuizHeader() {
     const s = state.session;
@@ -429,15 +510,14 @@ textarea:disabled { background: #f8fafc; }
     $('#progress-text').textContent = '第 ' + (s.idx + 1) + ' / ' + total + ' 题';
     $('#progress-fill').style.width = (total ? ((s.idx + 1) / total * 100) : 0) + '%';
     $('#quiz-score').innerHTML = '已答 <b>' + done + '</b> · <span style="color:#15803d">正确 ' + correct + '</span> · <span style="color:#b91c1c">错误 ' + wrong + '</span>';
+    $('#prev-btn').disabled = s.idx <= 0;
+    $('#next-nav-btn').disabled = s.idx >= total - 1;
   }
   function renderQuestion() {
     const s = state.session;
     if (!s) return;
     const q = s.pool[s.idx];
-    s.currentSelection = new Set();
-    s.currentFill = [];
-    s.currentShortText = '';
-    s.currentAwaitingSelf = false;
+    const st = getQState(q);
 
     let source = '<span class="badge platform">平台正确答案</span>';
     if (q.answerSource === 'ai') source = '<span class="badge ai">AI 参考答案</span>';
@@ -464,38 +544,71 @@ textarea:disabled { background: #f8fafc; }
           '<span class="opt-text">' + esc(o.text) + '</span>' +
         '</button>').join('') + '</div>';
       $$('.option', body).forEach(btn => {
+        if (st.selected.includes(btn.dataset.key)) btn.classList.add('selected');
         btn.addEventListener('click', () => {
-          if (s.graded[q.id]) return;
+          if (st.graded) return;
           const key = btn.dataset.key;
           if (q.typeKey === 'multi') {
-            if (s.currentSelection.has(key)) s.currentSelection.delete(key);
-            else s.currentSelection.add(key);
+            if (st.selected.includes(key)) st.selected = st.selected.filter(k => k !== key);
+            else st.selected.push(key);
           } else {
-            s.currentSelection = new Set([key]);
+            st.selected = [key];
           }
-          $$('.option', body).forEach(b => b.classList.toggle('selected', s.currentSelection.has(b.dataset.key)));
+          $$('.option', body).forEach(b => b.classList.toggle('selected', st.selected.includes(b.dataset.key)));
           $('#action-hint').textContent = '';
         });
       });
+      if (st.graded) {
+        $$('.option', body).forEach(btn => {
+          const key = btn.dataset.key;
+          if (q.correctKeys.includes(key)) btn.classList.add('correct');
+          else if (st.selected.includes(key)) btn.classList.add('wrong');
+          btn.classList.remove('selected');
+          btn.disabled = true;
+        });
+      }
     } else if (q.typeKey === 'fill') {
       body.innerHTML = '<div class="fill-list">' + q.blanks.map((b, i) =>
         '<label class="blank-row">' +
           '<span class="blank-label">' + esc(b.label) + '</span>' +
           '<input type="text" class="blank-input" data-blank="' + i + '" autocomplete="off" spellcheck="false" placeholder="填写第 ' + (i + 1) + ' 空">' +
         '</label>').join('') + '</div>';
+      $$('.blank-input', body).forEach((inp, i) => {
+        inp.value = st.fill[i] || '';
+        inp.addEventListener('input', () => { st.fill[i] = inp.value; });
+        if (st.graded) {
+          const isOk = q.blanks[i].alternatives.some(a => normalizeFillValue(a) === normalizeFillValue(st.fill[i] || ''));
+          inp.classList.add(isOk ? 'ok' : 'bad');
+          inp.disabled = true;
+        }
+      });
     } else {
       body.innerHTML = '<textarea id="short-input" rows="5" placeholder="在这里写下你的答案（可选，提交后对照参考答案自评）"></textarea>';
+      const ta = $('#short-input');
+      ta.value = st.shortText || '';
+      ta.addEventListener('input', () => { st.shortText = ta.value; });
+      if (st.graded || st.awaitingSelf) ta.disabled = true;
     }
     const actions = $('#actions');
-    actions.innerHTML = '<button type="button" class="btn primary" id="submit-btn">' +
-      (q.typeKey === 'short' ? '提交并查看参考答案' : '提交答案') + '</button>' +
-      '<button type="button" class="btn ghost" id="reveal-btn">不会，看答案</button>';
-    $('#submit-btn').addEventListener('click', submitCurrent);
-    $('#reveal-btn').addEventListener('click', revealCurrent);
     const feedback = $('#feedback');
     feedback.className = 'feedback hidden';
     feedback.innerHTML = '';
     $('#action-hint').textContent = '';
+    if (st.graded) {
+      actions.innerHTML = '';
+      showNextButton();
+      showFeedback(q, { ok: st.ok, revealed: st.revealed, awaitingSelf: false });
+    } else if (st.awaitingSelf) {
+      actions.innerHTML = '';
+      $('#action-hint').textContent = '请对照参考答案自评。';
+      showFeedback(q, { ok: false, revealed: false, awaitingSelf: true });
+    } else {
+      actions.innerHTML = '<button type="button" class="btn primary" id="submit-btn">' +
+        (q.typeKey === 'short' ? '提交并查看参考答案' : '提交答案') + '</button>' +
+        '<button type="button" class="btn ghost" id="reveal-btn">不会，看答案</button>';
+      $('#submit-btn').addEventListener('click', submitCurrent);
+      $('#reveal-btn').addEventListener('click', revealCurrent);
+    }
     updateQuizHeader();
   }
   function choiceIsCorrect(q, selected) {
@@ -518,22 +631,24 @@ textarea:disabled { background: #f8fafc; }
     const s = state.session;
     if (!s) return;
     const q = s.pool[s.idx];
-    if (s.graded[q.id]) return;
+    const st = getQState(q);
+    if (st.graded) return;
     if (q.typeKey === 'single' || q.typeKey === 'multi' || q.typeKey === 'judge') {
-      if (s.currentSelection.size === 0) {
+      if (st.selected.length === 0) {
         $('#action-hint').textContent = '请先选择至少一个选项。';
         return;
       }
-      gradeCurrent(choiceIsCorrect(q, s.currentSelection), false);
+      gradeCurrent(choiceIsCorrect(q, new Set(st.selected)), false);
     } else if (q.typeKey === 'fill') {
-      s.currentFill = $$('.blank-input').map(inp => inp.value);
-      gradeCurrent(fillIsCorrect(q, s.currentFill), false);
+      st.fill = $$('.blank-input').map(inp => inp.value);
+      gradeCurrent(fillIsCorrect(q, st.fill), false);
     } else {
       const ta = $('#short-input');
-      s.currentShortText = ta ? ta.value : '';
-      s.currentAwaitingSelf = true;
+      st.shortText = ta ? ta.value : '';
+      st.awaitingSelf = true;
       if (ta) ta.disabled = true;
       $('#actions').innerHTML = '';
+      $('#action-hint').textContent = '请对照参考答案自评。';
       showFeedback(q, { ok: false, revealed: false, awaitingSelf: true });
     }
   }
@@ -541,27 +656,29 @@ textarea:disabled { background: #f8fafc; }
     const s = state.session;
     if (!s) return;
     const q = s.pool[s.idx];
-    if (s.graded[q.id]) return;
-    if (q.typeKey === 'fill') s.currentFill = $$('.blank-input').map(inp => inp.value);
+    const st = getQState(q);
+    if (st.graded) return;
+    if (q.typeKey === 'fill') st.fill = $$('.blank-input').map(inp => inp.value);
     if (q.typeKey === 'short') {
       const ta = $('#short-input');
-      s.currentShortText = ta ? ta.value : '';
+      st.shortText = ta ? ta.value : '';
     }
     gradeCurrent(false, true);
   }
   function lockQuestion(q, ok) {
     const s = state.session;
+    const st = getQState(q);
     if (q.typeKey === 'single' || q.typeKey === 'multi' || q.typeKey === 'judge') {
       $$('.option', $('#question-body')).forEach(btn => {
         const key = btn.dataset.key;
         if (q.correctKeys.includes(key)) btn.classList.add('correct');
-        else if (s.currentSelection.has(key)) btn.classList.add('wrong');
+        else if (st.selected.includes(key)) btn.classList.add('wrong');
         btn.classList.remove('selected');
         btn.disabled = true;
       });
     } else if (q.typeKey === 'fill') {
       $$('.blank-input').forEach((inp, i) => {
-        const isOk = q.blanks[i].alternatives.some(a => normalizeFillValue(a) === normalizeFillValue(s.currentFill[i] || ''));
+        const isOk = q.blanks[i].alternatives.some(a => normalizeFillValue(a) === normalizeFillValue(st.fill[i] || ''));
         inp.classList.add(isOk ? 'ok' : 'bad');
         inp.disabled = true;
       });
@@ -574,14 +691,19 @@ textarea:disabled { background: #f8fafc; }
     const s = state.session;
     if (!s) return;
     const q = s.pool[s.idx];
-    if (s.graded[q.id]) return;
+    const st = getQState(q);
+    if (st.graded) return;
+    st.graded = true;
+    st.ok = ok;
+    st.revealed = revealed;
+    st.awaitingSelf = false;
     s.graded[q.id] = ok;
     setResult(q.id, ok);
-    s.currentAwaitingSelf = false;
     lockQuestion(q, ok);
     showFeedback(q, { ok, revealed, awaitingSelf: false });
     updateQuizHeader();
     showNextButton();
+    if (!$('#answer-sheet-overlay').classList.contains('hidden')) renderAnswerSheet();
   }
   function answerSourceHtml(q) {
     if (q.answerSource === 'exam') {
@@ -605,7 +727,7 @@ textarea:disabled { background: #f8fafc; }
     return arr.length ? arr.join('；') : '（未选择）';
   }
   function showFeedback(q, opts) {
-    const s = state.session;
+    const st = getQState(q);
     const el = $('#feedback');
     const awaiting = !!opts.awaitingSelf;
     const ok = !!opts.ok;
@@ -616,16 +738,16 @@ textarea:disabled { background: #f8fafc; }
     html += '<div class="answer-block"><div class="answer-label">' + ((q.typeKey === 'fill' || q.typeKey === 'short') ? '参考答案' : '正确答案') + '</div>' + correctAnswerHtml(q) + '</div>';
     if (q.typeKey === 'single' || q.typeKey === 'multi' || q.typeKey === 'judge') {
       if (!awaiting && !ok) {
-        html += '<div class="answer-block"><div class="answer-label">你的选择</div><div class="answer-text">' + esc(selectedText(q, s.currentSelection)) + '</div></div>';
+        html += '<div class="answer-block"><div class="answer-label">你的选择</div><div class="answer-text">' + esc(selectedText(q, new Set(st.selected))) + '</div></div>';
       }
     } else if (q.typeKey === 'fill') {
       if (!awaiting && !ok) {
-        const vals = q.blanks.map((b, i) => b.label + ' ' + (s.currentFill[i] || '（空）')).join('；');
+        const vals = q.blanks.map((b, i) => b.label + ' ' + (st.fill[i] || '（空）')).join('；');
         html += '<div class="answer-block"><div class="answer-label">你的填写</div><div class="answer-text">' + esc(vals) + '</div></div>';
       }
     } else {
-      if (s.currentShortText) {
-        html += '<div class="answer-block"><div class="answer-label">你的作答</div><div class="answer-text">' + esc(s.currentShortText) + '</div></div>';
+      if (st.shortText) {
+        html += '<div class="answer-block"><div class="answer-label">你的作答</div><div class="answer-text">' + esc(st.shortText) + '</div></div>';
       }
     }
     if (q.explanation) {
@@ -651,39 +773,119 @@ textarea:disabled { background: #f8fafc; }
     const last = s.idx + 1 >= s.pool.length;
     $('#actions').innerHTML = '<button type="button" class="btn primary" id="next-btn">' + (last ? '完成练习 →' : '下一题 →') + '</button>';
     $('#next-btn').addEventListener('click', () => {
-      if (last) renderSummary();
-      else { s.idx += 1; renderQuestion(); }
+      if (last) finishSession();
+      else navigateTo(s.idx + 1);
     });
+  }
+  function navigateTo(index) {
+    const s = state.session;
+    if (!s) return;
+    if (index < 0 || index >= s.pool.length) return;
+    captureCurrentDraft();
+    s.idx = index;
+    closeAnswerSheet();
+    renderQuestion();
+  }
+  function qStatus(s, q) {
+    if (s.graded[q.id] === true) return 'correct';
+    if (s.graded[q.id] === false) return 'wrong';
+    const st = s.qstate[q.id];
+    if (st && (st.awaitingSelf || hasDraft(q, st))) return 'draft';
+    return 'unanswered';
+  }
+  function hasDraft(q, st) {
+    if (q.typeKey === 'fill') return (st.fill || []).some(v => String(v || '').trim() !== '');
+    if (q.typeKey === 'short') return String(st.shortText || '').trim() !== '';
+    return (st.selected || []).length > 0;
+  }
+  function renderAnswerSheet() {
+    const s = state.session;
+    if (!s) return;
+    const total = s.pool.length;
+    const done = Object.keys(s.graded).length;
+    const correct = Object.keys(s.graded).filter(k => s.graded[k]).length;
+    const wrong = done - correct;
+    $('#answer-sheet-grid').innerHTML = s.pool.map((q, i) => {
+      const st = s.qstate[q.id];
+      const status = qStatus(s, q);
+      let label = '未答';
+      if (status === 'correct') label = '答对';
+      else if (status === 'wrong') label = '答错';
+      else if (status === 'draft') label = (st && st.awaitingSelf) ? '待自评' : '已填写未提交';
+      const title = '第' + (i + 1) + '题；' + q.sectionShort + ' 第' + q.number + '题；' + label;
+      return '<button type="button" class="sheet-q ' + status + (i === s.idx ? ' current' : '') + '" data-index="' + i + '" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + (i + 1) + '</button>';
+    }).join('');
+    $('#answer-sheet-stats').textContent = '已答 ' + done + ' / ' + total + ' · 正确 ' + correct + ' · 错误 ' + wrong + ' · 未完成 ' + (total - done);
+  }
+  function openAnswerSheet() {
+    const s = state.session;
+    if (!s) return;
+    captureCurrentDraft();
+    renderAnswerSheet();
+    $('#answer-sheet-overlay').classList.remove('hidden');
+    $('#sheet-close').focus();
+  }
+  function closeAnswerSheet() {
+    $('#answer-sheet-overlay').classList.add('hidden');
+  }
+  function finishSession() {
+    const s = state.session;
+    if (!s) return false;
+    captureCurrentDraft();
+    const unanswered = s.pool.length - Object.keys(s.graded).length;
+    if (unanswered > 0 && !confirm('还有 ' + unanswered + ' 题未完成，确定交卷吗？')) return false;
+    closeAnswerSheet();
+    renderSummary();
+    return true;
   }
   function renderSummary() {
     const s = state.session;
     if (!s) return;
     const total = s.pool.length;
+    const answeredIds = Object.keys(s.graded);
+    const done = answeredIds.length;
+    const correct = answeredIds.filter(id => s.graded[id]).length;
+    const wrong = done - correct;
+    const unanswered = total - done;
     const wrongQs = s.pool.filter(q => s.graded[q.id] === false);
-    const correct = total - wrongQs.length;
-    const accuracy = total ? Math.round(correct / total * 100) : 0;
+    const accuracy = done ? Math.round(correct / done * 100) : 0;
     const summary = $('#view-summary');
     let html = '<div class="panel">' +
-      '<div class="summary-head"><h2>练习完成</h2><span class="muted">' + (s.settings.shuffle ? '随机顺序' : '顺序') + '</span></div>' +
+      '<div class="summary-head"><h2>' + (unanswered ? '练习结果' : '练习完成') + '</h2><span class="muted">' + (s.settings.shuffle ? '随机顺序' : '顺序') + '</span></div>' +
       '<div class="score-grid">' +
         '<div class="score-box"><div class="num">' + total + '</div><div class="label">总题数</div></div>' +
+        '<div class="score-box"><div class="num">' + done + '</div><div class="label">已答</div></div>' +
         '<div class="score-box ok"><div class="num">' + correct + '</div><div class="label">答对</div></div>' +
-        '<div class="score-box bad"><div class="num">' + wrongQs.length + '</div><div class="label">答错</div></div>' +
-        '<div class="score-box"><div class="num">' + accuracy + '%</div><div class="label">正确率</div></div>' +
+        '<div class="score-box bad"><div class="num">' + wrong + '</div><div class="label">答错</div></div>' +
+        '<div class="score-box"><div class="num">' + unanswered + '</div><div class="label">未完成</div></div>' +
+        '<div class="score-box"><div class="num">' + (done ? accuracy + '%' : '—') + '</div><div class="label">正确率</div></div>' +
       '</div>';
+    if (unanswered) {
+      html += '<div class="summary-note">还有 <b>' + unanswered + '</b> 题未完成；正确率按已答题计算。可以点击“继续作答”，或打开答题卡跳转。</div>';
+    }
     if (wrongQs.length) {
       html += '<div class="wrong-list"><h3>本次错题</h3>' + wrongQs.map(q =>
         '<div class="wrong-item"><div class="wmeta">' + esc(q.sectionShort) + ' · 第' + q.number + '题</div><div class="wstem">' + esc(snippet(q.stem, 140)) + '</div></div>'
       ).join('') + '</div>';
     } else {
-      html += '<div class="perfect">全部答对，太棒了！</div>';
+      html += '<div class="perfect">' + (unanswered ? '目前没有错题，继续完成剩余题目吧。' : '全部答对，太棒了！') + '</div>';
     }
     html += '<div class="setup-actions">' +
-      '<button type="button" class="btn primary" id="again-btn">再练一次</button>' +
+      (unanswered ? '<button type="button" class="btn primary" id="continue-btn">继续作答（还剩 ' + unanswered + ' 题）</button>' : '') +
+      '<button type="button" class="btn' + (unanswered ? '' : ' primary') + '" id="again-btn">再练一次</button>' +
       (wrongQs.length ? '<button type="button" class="btn" id="wrong-again-btn">只练本次错题</button>' : '') +
       '<button type="button" class="btn ghost" id="summary-back-btn">返回设置</button>' +
       '</div></div>';
     summary.innerHTML = html;
+    if (unanswered) {
+      $('#continue-btn').addEventListener('click', () => {
+        const first = s.pool.findIndex(q => !(q.id in s.graded));
+        if (first >= 0) s.idx = first;
+        closeAnswerSheet();
+        showView('quiz');
+        renderQuestion();
+      });
+    }
     $('#again-btn').addEventListener('click', () => startSession(s.pool, { shuffle: s.settings.shuffle }));
     if (wrongQs.length) {
       $('#wrong-again-btn').addEventListener('click', () => startSession(wrongQs, { shuffle: s.settings.shuffle }));
@@ -743,6 +945,32 @@ textarea:disabled { background: #f8fafc; }
     state.session = null;
     showView('setup');
     updateSetupUI();
+  });
+  $('#prev-btn').addEventListener('click', () => {
+    const s = state.session;
+    if (s) navigateTo(s.idx - 1);
+  });
+  $('#next-nav-btn').addEventListener('click', () => {
+    const s = state.session;
+    if (s) navigateTo(s.idx + 1);
+  });
+  $('#sheet-btn').addEventListener('click', openAnswerSheet);
+  $('#finish-btn').addEventListener('click', finishSession);
+  $('#answer-sheet-grid').addEventListener('click', e => {
+    const btn = e.target.closest('.sheet-q');
+    if (!btn) return;
+    navigateTo(Number(btn.dataset.index));
+  });
+  $('#sheet-close').addEventListener('click', closeAnswerSheet);
+  $('#sheet-close2').addEventListener('click', closeAnswerSheet);
+  $('#sheet-finish').addEventListener('click', () => {
+    if (finishSession()) closeAnswerSheet();
+  });
+  $('#answer-sheet-overlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeAnswerSheet();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('#answer-sheet-overlay').classList.contains('hidden')) closeAnswerSheet();
   });
 
   // ---------- init ----------
